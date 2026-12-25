@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import JSZip from 'jszip';
 import { Play, Copy, Check, Download, Sparkles, Plus, Trash2, Loader2 } from 'lucide-react';
 import { useApp, createId } from '../context/AppContext';
+import { apiUrl } from '../lib/api';
 import { BRAND_ASSETS } from '../lib/defaults';
 
 const LANGS = ['html', 'javascript', 'python', 'java', 'kotlin', 'css', 'sql', 'c', 'cpp'];
@@ -62,7 +63,7 @@ try { ${escaped} } catch(e) { out.textContent += 'Ralat: ' + e.message; }
     setBusy(true);
     setAiResult('');
     try {
-      const resp = await fetch('/api/ai/tool', {
+      const resp = await fetch(apiUrl('/api/ai/tool'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

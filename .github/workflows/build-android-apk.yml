@@ -1,10 +1,15 @@
-name: Build IMRAN TASK AI Android APK ZIP
+name: Build IMRAN TASK AI Android APK & ZIP
 
 on:
   push:
     branches: [ main, master ]
     tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag versi untuk GitHub Release (contoh: v1.0.0)'
+        required: false
+        default: 'v1.0.0'
 
 permissions:
   contents: write
@@ -17,80 +22,102 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
 
-      - name: Setup Java 21
+      - name: Setup Java 21 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install dependencies & build web app
+      - name: Verify & install modern Android SDK packages (no deprecated tools)
+        shell: bash
         run: |
-          npm install
-          npm run build
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
 
-      - name: Setup Capacitor Android project (Android 9+)
+          SDKMANAGER=""
+          for candidate in \
+            "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" \
+            "$SDK_DIR/cmdline-tools/bin/sdkmanager" \
+            "$(command -v sdkmanager || true)"; do
+            if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+              SDKMANAGER="$candidate"
+              break
+            fi
+          done
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Memasang Android command-line tools terkini..."
+            mkdir -p "$SDK_DIR/cmdline-tools"
+            curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+            unzip -q -o /tmp/cmdtools.zip -d "$SDK_DIR/cmdline-tools"
+            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            SDKMANAGER="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install project dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Build web frontend (dist/)
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://ais-pre-tgp6jec4y7k4rblvllbax2-1019937991973.asia-southeast1.run.app' }}
+        run: npm run build
+
+      - name: Configure & sync Capacitor Android (API 28+)
         run: |
-          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
+          node scripts/patch-android.mjs
 
-      - name: Configure AndroidManifest permissions & Assistant intent
-        run: |
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if [ -f "$MANIFEST" ]; then
-            python3 - <<'PY'
-          import pathlib
-          p = pathlib.Path("android/app/src/main/AndroidManifest.xml")
-          txt = p.read_text(encoding="utf-8")
-          perms = [
-              '<uses-permission android:name="android.permission.INTERNET" />',
-              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
-              '<uses-permission android:name="android.permission.CAMERA" />',
-              '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
-              '<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />',
-          ]
-          missing = "\n    ".join(perm for perm in perms if perm not in txt)
-          if missing:
-              txt = txt.replace("<application", f"    {missing}\n\n    <application", 1)
-          if 'android.intent.action.ASSIST' not in txt:
-              intent = '''            <intent-filter>
-                <action android:name="android.intent.action.ASSIST" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>'''
-              txt = txt.replace("</activity>", f"{intent}\n        </activity>", 1)
-          p.write_text(txt, encoding="utf-8")
-          PY
-          fi
-
-      - name: Set minimum SDK to Android 9 (API 28)
-        run: |
-          VARS="android/variables.gradle"
-          if [ -f "$VARS" ]; then
-            sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 28/' "$VARS"
-          fi
-
-      - name: Build Debug APK
+      - name: Verify Gradle Wrapper & build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
+          ./gradlew --version
           ./gradlew assembleDebug --no-daemon
 
-      - name: Package APK into ZIP for extract & download
+      - name: Verify APK, build IMRAN-TASK-AI-APK.zip & run integrity check
+        shell: bash
         run: |
+          APK_SRC="android/app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -s "$APK_SRC" ]; then
+            echo "RALAT: APK tidak ditemui atau saiz 0 bait: $APK_SRC"
+            exit 1
+          fi
+
+          cp "$APK_SRC" IMRAN-TASK-AI.apk
           mkdir -p release-bundle
-          cp android/app/build/outputs/apk/debug/app-debug.apk release-bundle/IMRAN-TASK-AI.apk
+          cp IMRAN-TASK-AI.apk release-bundle/IMRAN-TASK-AI.apk
           cp android-build/CARA-PASANG.md release-bundle/CARA-PASANG.md
-          cd release-bundle && zip -r ../IMRAN-TASK-AI-APK.zip .
+          cp android-build/VERSION.txt release-bundle/VERSION.txt
+
+          (cd release-bundle && zip -r -9 ../IMRAN-TASK-AI-APK.zip IMRAN-TASK-AI.apk CARA-PASANG.md VERSION.txt)
+
+          echo "=== Ujian Integriti ZIP ==="
+          unzip -t IMRAN-TASK-AI-APK.zip
+          unzip -l IMRAN-TASK-AI-APK.zip
+          ls -lh IMRAN-TASK-AI.apk IMRAN-TASK-AI-APK.zip
+
+      - name: Upload IMRAN-TASK-AI.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IMRAN-TASK-AI-APK
+          path: IMRAN-TASK-AI.apk
+          retention-days: 30
 
       - name: Upload IMRAN-TASK-AI-APK.zip Artifact
         uses: actions/upload-artifact@v4
@@ -99,8 +126,12 @@ jobs:
           path: IMRAN-TASK-AI-APK.zip
           retention-days: 30
 
-      - name: Publish Release ZIP on version tag
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish APK & ZIP to GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          files: IMRAN-TASK-AI-APK.zip
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag || 'v1.0.0' }}
+          name: IMRAN TASK AI ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag || 'v1.0.0' }}
+          files: |
+            IMRAN-TASK-AI.apk
+            IMRAN-TASK-AI-APK.zip

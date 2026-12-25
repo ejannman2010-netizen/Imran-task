@@ -246,3 +246,31 @@ body {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* Android TV / TX6 D-Pad remote focus visibility */
+:is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+  border-radius: 0.65rem;
+}
+
+/* Prevent native browser long-press popup on chat bubbles */
+.no-callout {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Landscape short-viewport optimization (phones in landscape, TV boxes) */
+@media (orientation: landscape) and (max-height: 540px) {
+  .imran-chat-height {
+    height: calc(100dvh - 76px) !important;
+  }
+}
+
+/* Comfortable max width on wide TV displays */
+@media (min-width: 1600px) {
+  body {
+    font-size: 16.5px;
+  }
+}

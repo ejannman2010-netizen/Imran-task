@@ -13,6 +13,7 @@ import {
   ScanEye,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { apiUrl } from '../lib/api';
 import { BRAND_ASSETS, VOICE_OPTIONS } from '../lib/defaults';
 
 interface TranscriptEntry {
@@ -66,7 +67,7 @@ export const LiveAIView: React.FC = () => {
     stopSpeaking();
     setSpeaking(true);
     try {
-      const resp = await fetch('/api/ai/tts', {
+      const resp = await fetch(apiUrl('/api/ai/tts'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -106,7 +107,7 @@ export const LiveAIView: React.FC = () => {
     setBusy(true);
 
     try {
-      const intentResp = await fetch('/api/ai/intent', {
+      const intentResp = await fetch(apiUrl('/api/ai/intent'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ utterance: clean, language: settings.language }),
@@ -138,7 +139,7 @@ export const LiveAIView: React.FC = () => {
           reminderMinutes: 15,
         });
       } else if (data.intent === 'chat') {
-        const chatResp = await fetch('/api/ai/chat', {
+        const chatResp = await fetch(apiUrl('/api/ai/chat'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -250,7 +251,7 @@ export const LiveAIView: React.FC = () => {
     setBusy(true);
     setVisionResult('');
     try {
-      const resp = await fetch('/api/ai/vision', {
+      const resp = await fetch(apiUrl('/api/ai/vision'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

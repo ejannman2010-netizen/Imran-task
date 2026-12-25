@@ -86,11 +86,16 @@ export const InteractiveUIBlock: React.FC<Props> = ({ spec, onSendReply }) => {
         <div className={`grid gap-2 ${spec.type === 'true_false' ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'}`}>
           {(spec.options || []).map((opt) => {
             const picked = selectedOpt === opt.id;
-            const correct = spec.correctOptionId === opt.id;
+            const hasKey = Boolean(spec.correctOptionId);
+            const correct = hasKey && spec.correctOptionId === opt.id;
             let stateStyle = 'surface-panel hover:border-[var(--accent-primary)]';
             if (selectedOpt) {
-              if (correct) stateStyle = 'bg-emerald-500/15 border border-emerald-500/60 text-emerald-300';
-              else if (picked) stateStyle = 'bg-rose-500/15 border border-rose-500/60 text-rose-300';
+              if (hasKey) {
+                if (correct) stateStyle = 'bg-emerald-500/15 border border-emerald-500/60 text-emerald-300';
+                else if (picked) stateStyle = 'bg-rose-500/15 border border-rose-500/60 text-rose-300';
+              } else if (picked) {
+                stateStyle = 'accent-soft-bg border border-[var(--accent-primary)] text-[var(--text-primary)]';
+              }
             }
             return (
               <button
@@ -105,15 +110,35 @@ export const InteractiveUIBlock: React.FC<Props> = ({ spec, onSendReply }) => {
           })}
         </div>
         {selectedOpt && (
-          <div className="text-xs rounded-lg p-3 bg-black/20 space-y-1">
-            <p className={isCorrect ? 'text-emerald-400 font-semibold' : 'text-amber-300 font-semibold'}>
+          <div className="text-xs rounded-lg p-3 bg-black/20 space-y-2">
+            <p
+              className={
+                spec.correctOptionId
+                  ? isCorrect
+                    ? 'text-emerald-400 font-semibold'
+                    : 'text-amber-300 font-semibold'
+                  : 'accent-text font-semibold'
+              }
+            >
               {spec.correctOptionId
                 ? isCorrect
                   ? 'Jawapan tepat! Syabas.'
                   : `Jawapan kurang tepat. Pilihan betul ialah ${spec.correctOptionId}.`
-                : `Anda memilih: ${selectedOpt}`}
+                : `Pilihan anda direkod: ${(spec.options || []).find((o) => o.id === selectedOpt)?.label || selectedOpt} (tiada jawapan betul/salah)`}
             </p>
             {spec.explanation && <p className="text-[var(--text-secondary)]">{spec.explanation}</p>}
+            {!spec.correctOptionId && (
+              <button
+                type="button"
+                onClick={() => {
+                  const label = (spec.options || []).find((o) => o.id === selectedOpt)?.label || selectedOpt;
+                  onSendReply(`Pilihan saya untuk "${spec.title}": ${label}`);
+                }}
+                className="px-3 py-1.5 rounded-lg accent-gradient text-white text-[11px] font-medium cursor-pointer"
+              >
+                Hantar Jawapan
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -179,6 +204,30 @@ export const InteractiveUIBlock: React.FC<Props> = ({ spec, onSendReply }) => {
                     <option key={o} value={o}>{o}</option>
                   ))}
                 </select>
+              ) : f.type === 'radio' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {(f.options || []).map((o) => {
+                    const active = formValues[f.id] === o;
+                    return (
+                      <label
+                        key={o}
+                        className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs cursor-pointer transition-colors ${
+                          active ? 'accent-soft-bg border border-[var(--accent-primary)]' : 'surface-panel'
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name={`radio-${spec.title}-${f.id}`}
+                          value={o}
+                          checked={active}
+                          onChange={() => setFormValues((p) => ({ ...p, [f.id]: o }))}
+                          className="accent-violet-500"
+                        />
+                        <span>{o}</span>
+                      </label>
+                    );
+                  })}
+                </div>
               ) : f.type === 'slider' ? (
                 <input
                   type="range"
@@ -276,6 +325,81 @@ export const InteractiveUIBlock: React.FC<Props> = ({ spec, onSendReply }) => {
             </button>
           )}
         </div>
+      </div>
+    );
+  }
+
+  if (spec.type === 'buttons') {
+    return (
+      <div className="surface-elevated rounded-xl p-4 my-3 space-y-2.5">
+        <p className="font-display font-semibold text-sm">{spec.title}</p>
+        {spec.description && <p className="text-xs text-[var(--text-secondary)]">{spec.description}</p>}
+        <div className="flex flex-wrap gap-2">
+          {(spec.options || []).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onSendReply(opt.value || opt.label)}
+              className="px-3.5 py-2 rounded-lg surface-panel hover:border-[var(--accent-primary)] text-xs font-medium cursor-pointer transition-colors"
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (spec.type === 'card') {
+    return (
+      <div className="surface-elevated rounded-xl p-4 my-3 space-y-2 border border-[var(--border-subtle)]">
+        <p className="font-display font-semibold text-sm">{spec.title}</p>
+        {spec.description && <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{spec.description}</p>}
+        {spec.question && <p className="text-sm text-[var(--text-primary)]">{spec.question}</p>}
+        {spec.options && spec.options.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {spec.options.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onSendReply(opt.value || opt.label)}
+                className="px-3 py-1.5 rounded-lg accent-gradient text-white text-xs font-medium cursor-pointer"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (spec.type === 'table' && spec.columns && spec.rows) {
+    return (
+      <div className="surface-elevated rounded-xl p-4 my-3 space-y-2 overflow-x-auto">
+        <p className="font-display font-semibold text-sm">{spec.title}</p>
+        <table className="w-full text-xs border-collapse">
+          <thead>
+            <tr>
+              {spec.columns.map((col, i) => (
+                <th key={i} className="text-left p-2 border border-[var(--border-subtle)] bg-white/5 font-semibold">
+                  {col}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {spec.rows.map((row, ri) => (
+              <tr key={ri}>
+                {row.map((cell, ci) => (
+                  <td key={ci} className="p-2 border border-[var(--border-subtle)]">
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     );
   }

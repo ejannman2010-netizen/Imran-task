@@ -79,26 +79,40 @@ export const SettingsView: React.FC = () => {
     const zip = new JSZip();
     zip.file(
       'README.md',
-      `# IMRAN TASK AI — Pelan Projek Android Native & GitHub APK ZIP\n\n` +
-        `Sasaran: Android 9+ (minSdkVersion 28)\n\n` +
-        `## Cara Dapatkan APK ZIP Melalui GitHub\n` +
+      `# IMRAN TASK AI v1.0.0 — Pelan Projek Android Native & GitHub APK ZIP\n\n` +
+        `Sasaran: Android 9–15 (minSdkVersion 28, targetSdkVersion 35)\n` +
+        `Peranti: Telefon, Tablet, Foldable, Android TV Box, Android TV & TX6 Android 9\n\n` +
+        `## Cara Dapatkan APK & ZIP Melalui GitHub\n` +
         `1. Tekan butang GitHub dalam AI Studio untuk push projek ini ke repositori GitHub anda.\n` +
         `2. Buka repositori di GitHub dan masuk ke tab **Actions**.\n` +
-        `3. Pilih workflow **Build IMRAN TASK AI Android APK ZIP** (tekan **Run workflow** jika belum bermula).\n` +
-        `4. Setelah selesai (tanda hijau), skrol ke bahagian **Artifacts** dan muat turun **IMRAN-TASK-AI-APK-ZIP**.\n` +
-        `5. Ekstrak fail ZIP tersebut untuk mendapatkan **IMRAN-TASK-AI.apk**.\n\n` +
-        `Nota: Untuk menerbitkan APK ZIP di halaman **Releases**, cipta tag Git seperti \`v1.0.0\` dan push ke GitHub.\n`
+        `3. Pilih workflow **Build IMRAN TASK AI Android APK ZIP** (tekan **Run workflow** jika perlu).\n` +
+        `4. Setelah selesai (tanda hijau), muat turun **IMRAN-TASK-AI.apk** atau **IMRAN-TASK-AI-APK.zip** di bahagian **Artifacts** atau **Releases**.\n` +
+        `5. Fail ZIP mengandungi: **IMRAN-TASK-AI.apk**, **CARA-PASANG.md**, dan **VERSION.txt**.\n`
+    );
+    zip.file(
+      'VERSION.txt',
+      `APP_NAME=IMRAN TASK AI\nVERSION=1.0.0\nMIN_SDK=28 (Android 9)\nTARGET_SDK=35 (Android 15)\nDEVICES=Smartphone, Tablet, Foldable, Android TV, Android TV Box, TX6 Android 9\n`
     );
     zip.file(
       'AndroidManifest-snippet.xml',
       `<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n` +
         `  <uses-permission android:name="android.permission.INTERNET" />\n` +
+        `  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n` +
         `  <uses-permission android:name="android.permission.RECORD_AUDIO" />\n` +
         `  <uses-permission android:name="android.permission.CAMERA" />\n` +
         `  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n` +
-        `  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n\n` +
-        `  <application android:label="IMRAN TASK AI">\n` +
-        `    <activity android:name=".MainActivity" android:exported="true">\n` +
+        `  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n` +
+        `  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />\n` +
+        `  <uses-feature android:name="android.software.leanback" android:required="false" />\n` +
+        `  <uses-feature android:name="android.hardware.camera" android:required="false" />\n` +
+        `  <uses-feature android:name="android.hardware.microphone" android:required="false" />\n\n` +
+        `  <application android:label="IMRAN TASK AI" android:hardwareAccelerated="true">\n` +
+        `    <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="unspecified" android:windowSoftInputMode="adjustResize">\n` +
+        `      <intent-filter>\n` +
+        `        <action android:name="android.intent.action.MAIN" />\n` +
+        `        <category android:name="android.intent.category.LAUNCHER" />\n` +
+        `        <category android:name="android.intent.category.LEANBACK_LAUNCHER" />\n` +
+        `      </intent-filter>\n` +
         `      <intent-filter>\n` +
         `        <action android:name="android.intent.action.ASSIST" />\n` +
         `        <category android:name="android.intent.category.DEFAULT" />\n` +

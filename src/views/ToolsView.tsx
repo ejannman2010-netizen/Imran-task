@@ -17,6 +17,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { apiUrl } from '../lib/api';
 import { evaluateScientific } from '../lib/calcEngine';
 import type { SearchSource } from '../types';
 
@@ -68,7 +69,7 @@ export const ToolsView: React.FC = () => {
 
     try {
       if (tab === 'search') {
-        const resp = await fetch('/api/ai/search', {
+        const resp = await fetch(apiUrl('/api/ai/search'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ query: input.trim(), language: settings.language }),
@@ -79,7 +80,7 @@ export const ToolsView: React.FC = () => {
         setSources(Array.isArray(data.sources) ? data.sources : []);
         logActivity('search', 'Carian web masa nyata', input.trim().slice(0, 80), 'berjaya');
       } else {
-        const resp = await fetch('/api/ai/tool', {
+        const resp = await fetch(apiUrl('/api/ai/tool'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -122,7 +123,7 @@ export const ToolsView: React.FC = () => {
     setOutput('');
     try {
       const base64 = ocrPreview.split(',')[1];
-      const resp = await fetch('/api/ai/vision', {
+      const resp = await fetch(apiUrl('/api/ai/vision'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

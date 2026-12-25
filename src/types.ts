@@ -211,7 +211,7 @@ export interface ImranUISpec {
   options?: Array<{ id: string; label: string; value?: string }>;
   correctOptionId?: string;
   explanation?: string;
-  fields?: Array<{ id: string; label: string; type: 'text' | 'number' | 'date' | 'select' | 'slider'; options?: string[]; min?: number; max?: number; value?: string }>;
+  fields?: Array<{ id: string; label: string; type: 'text' | 'number' | 'date' | 'select' | 'slider' | 'radio'; options?: string[]; min?: number; max?: number; value?: string }>;
   rows?: string[][];
   columns?: string[];
   chartData?: Array<{ label: string; value: number }>;

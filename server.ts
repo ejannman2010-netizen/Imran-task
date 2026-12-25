@@ -8,6 +8,27 @@ import { z } from 'zod';
 const app = express();
 app.use(express.json({ limit: '15mb' }));
 
+// Allow bundled Android Capacitor APK / WebView origins to access API routes
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (
+    origin &&
+    (origin === 'capacitor://localhost' ||
+      origin === 'http://localhost' ||
+      origin === 'https://localhost' ||
+      origin === 'ionic://localhost')
+  ) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+  }
+  next();
+});
+
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 

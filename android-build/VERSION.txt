@@ -1,0 +1,7 @@
+IMRAN TASK AI
+Versi: 1.0.0
+Tarikh Bina: 2026-12-25
+Platform: Android 9.0 (API 28) hingga Android 15 (API 35)
+Sokongan Peranti: Telefon Pintar, Tablet, Foldable, Android TV, Android TV Box & TX6 Android 9
+Mod Orientasi: Potret & Landskap
+Repositori: ejannman2010-netizen/Imran-task

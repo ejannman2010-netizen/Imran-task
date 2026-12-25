@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import JSZip from 'jszip';
 import { FilePlus2, Download, Trash2, Loader2, Printer, Save } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { apiUrl } from '../lib/api';
 import type { GeneratedFile } from '../types';
 
 const EXTENSIONS = ['txt', 'md', 'pdf', 'docx', 'xlsx', 'csv', 'pptx', 'html', 'css', 'js', 'py', 'java', 'json', 'zip'];
@@ -38,7 +39,7 @@ export const FilesView: React.FC = () => {
     if (!prompt.trim() || !name.trim()) return;
     setBusy(true);
     try {
-      const resp = await fetch('/api/ai/file', {
+      const resp = await fetch(apiUrl('/api/ai/file'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

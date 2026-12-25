@@ -26,6 +26,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useApp, createId } from '../context/AppContext';
+import { apiUrl } from '../lib/api';
 import type { ChatAttachment, ChatMessage, ImranUISpec, ReasoningMode } from '../types';
 import { InteractiveUIBlock } from '../components/InteractiveUIBlock';
 import { ChatGames } from '../components/ChatGames';
@@ -77,9 +78,11 @@ export const ChatView: React.FC = () => {
   } = useApp();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameText, setRenameText] = useState('');
+  const [confirmDeleteThreadId, setConfirmDeleteThreadId] = useState<string | null>(null);
 
   const [input, setInput] = useState('');
   const [useSearch, setUseSearch] = useState(false);
@@ -90,10 +93,45 @@ export const ChatView: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState('');
+  const [longPressMsgId, setLongPressMsgId] = useState<string | null>(null);
+  const [errorRetries, setErrorRetries] = useState<Record<string, string>>({});
 
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current !== null) {
+        window.clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
+
+  const startLongPress = (msgId: string) => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+    }
+    longPressTimerRef.current = window.setTimeout(() => {
+      setLongPressMsgId(msgId);
+      if (navigator.vibrate) {
+        try {
+          navigator.vibrate(25);
+        } catch {
+          // ignore vibrate error
+        }
+      }
+      longPressTimerRef.current = null;
+    }, 2000);
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
 
   const currentMessages = useMemo(
     () => (activeThreadId ? messagesByThread[activeThreadId] || [] : []),
@@ -159,7 +197,7 @@ export const ChatView: React.FC = () => {
             .map((t) => `- ${t.title} (${t.priority}${t.dueDate ? `, ${t.dueDate}` : ''})`)
             .join('\n');
 
-      const resp = await fetch('/api/ai/chat', {
+      const resp = await fetch(apiUrl('/api/ai/chat'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,
@@ -280,16 +318,18 @@ export const ChatView: React.FC = () => {
         showToast('Penjanaan jawapan dihentikan.', 'info');
       } else {
         const msg = err instanceof Error ? err.message : 'Gagal menghubungi pelayan AI.';
+        const failId = addedPlaceholder ? aiMsgId : createId('msg');
         if (addedPlaceholder) {
           updateMessage(threadId, aiMsgId, { content: `${streamedText}\n\nRalat: ${msg}` });
         } else {
           appendMessage(threadId, {
-            id: createId('msg'),
+            id: failId,
             role: 'assistant',
             content: `Maaf, terdapat ralat: ${msg}`,
             createdAt: Date.now(),
           });
         }
+        setErrorRetries((prev) => ({ ...prev, [failId]: userMsg.content }));
         showToast(msg, 'error');
       }
     } finally {
@@ -335,7 +375,7 @@ export const ChatView: React.FC = () => {
     const clean = text.replace(/```[\s\S]*?```/g, '').replace(/[#*_`]/g, '').slice(0, 800);
     if (!clean) return;
     try {
-      const resp = await fetch('/api/ai/tts', {
+      const resp = await fetch(apiUrl('/api/ai/tts'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -420,101 +460,155 @@ export const ChatView: React.FC = () => {
     rec.start();
   };
 
+  const renderHistoryContent = () => (
+    <>
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => {
+            createThread();
+            setMobileSidebarOpen(false);
+          }}
+          className="flex-1 h-10 rounded-xl accent-gradient text-white text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          Chat Baharu
+        </button>
+        <button
+          onClick={() => setMobileSidebarOpen(false)}
+          className="md:hidden h-10 w-10 rounded-xl surface-elevated inline-flex items-center justify-center cursor-pointer"
+          aria-label="Tutup sejarah"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="relative">
+        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]" />
+        <input
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Cari sejarah..."
+          className="w-full h-9 rounded-xl surface-elevated pl-8 pr-3 text-xs outline-none"
+        />
+      </div>
+
+      <div className="flex-1 overflow-y-auto space-y-1">
+        {filteredThreads.length === 0 ? (
+          <p className="text-xs text-[var(--text-secondary)] px-2 py-6 text-center">
+            Belum ada sejarah perbualan.
+          </p>
+        ) : (
+          filteredThreads.map((t) => {
+            const active = t.id === activeThreadId;
+            const confirming = confirmDeleteThreadId === t.id;
+            return (
+              <div
+                key={t.id}
+                className={`group rounded-xl p-2.5 transition-colors ${
+                  active ? 'accent-soft-bg' : 'hover:bg-white/5'
+                }`}
+              >
+                {renamingId === t.id ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      renameThread(t.id, renameText);
+                      setRenamingId(null);
+                    }}
+                    className="flex gap-1"
+                  >
+                    <input
+                      value={renameText}
+                      onChange={(e) => setRenameText(e.target.value)}
+                      autoFocus
+                      className="flex-1 min-w-0 text-xs surface-elevated px-2 py-1 rounded outline-none"
+                    />
+                    <button type="submit" className="p-1 text-emerald-400 cursor-pointer" aria-label="Simpan nama">
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
+                  </form>
+                ) : confirming ? (
+                  <div className="space-y-1.5 text-xs">
+                    <p className="text-[var(--text-primary)] font-medium">Padam perbualan ini?</p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          deleteThread(t.id);
+                          setConfirmDeleteThreadId(null);
+                          showToast('Perbualan dipadam.', 'info');
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-rose-500 text-white text-[11px] font-medium cursor-pointer"
+                      >
+                        Ya, Padam
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteThreadId(null)}
+                        className="px-2.5 py-1 rounded-lg surface-elevated text-[11px] cursor-pointer"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      onClick={() => {
+                        setActiveThreadId(t.id);
+                        setMobileSidebarOpen(false);
+                      }}
+                      className="text-left min-w-0 flex-1 cursor-pointer"
+                    >
+                      <p className="text-xs font-medium truncate">{t.title}</p>
+                      <p className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5 tabular-nums">
+                        {t.messageCount} mesej · {t.reasoningMode}
+                      </p>
+                    </button>
+                    <div className="flex items-center gap-0.5 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
+                      <button
+                        onClick={() => {
+                          setRenamingId(t.id);
+                          setRenameText(t.title);
+                        }}
+                        className="p-1 hover:text-[var(--text-primary)] text-[var(--text-secondary)] cursor-pointer"
+                        aria-label="Namakan semula"
+                      >
+                        <Edit3 className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={() => setConfirmDeleteThreadId(t.id)}
+                        className="p-1 hover:text-rose-400 text-[var(--text-secondary)] cursor-pointer"
+                        aria-label="Padam chat"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </>
+  );
+
   return (
-    <div className="flex h-[calc(100dvh-116px)] lg:h-[calc(100dvh-88px)] gap-4">
-      {/* Chat History Sidebar */}
+    <div className="imran-chat-height flex h-[calc(100dvh-116px)] lg:h-[calc(100dvh-88px)] gap-4 relative">
+      {/* Desktop Chat History Sidebar */}
       {sidebarOpen && (
         <aside className="hidden md:flex w-64 shrink-0 flex-col surface-panel rounded-2xl p-3 gap-3">
-          <button
-            onClick={() => createThread()}
-            className="w-full h-10 rounded-xl accent-gradient text-white text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Chat Baharu
-          </button>
-
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]" />
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari sejarah..."
-              className="w-full h-9 rounded-xl surface-elevated pl-8 pr-3 text-xs outline-none"
-            />
-          </div>
-
-          <div className="flex-1 overflow-y-auto space-y-1">
-            {filteredThreads.length === 0 ? (
-              <p className="text-xs text-[var(--text-secondary)] px-2 py-6 text-center">
-                Belum ada sejarah perbualan.
-              </p>
-            ) : (
-              filteredThreads.map((t) => {
-                const active = t.id === activeThreadId;
-                return (
-                  <div
-                    key={t.id}
-                    className={`group rounded-xl p-2.5 transition-colors ${
-                      active ? 'accent-soft-bg' : 'hover:bg-white/5'
-                    }`}
-                  >
-                    {renamingId === t.id ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          renameThread(t.id, renameText);
-                          setRenamingId(null);
-                        }}
-                        className="flex gap-1"
-                      >
-                        <input
-                          value={renameText}
-                          onChange={(e) => setRenameText(e.target.value)}
-                          autoFocus
-                          className="flex-1 min-w-0 text-xs surface-elevated px-2 py-1 rounded outline-none"
-                        />
-                        <button type="submit" className="p-1 text-emerald-400 cursor-pointer">
-                          <Check className="w-3.5 h-3.5" />
-                        </button>
-                      </form>
-                    ) : (
-                      <div className="flex items-start justify-between gap-2">
-                        <button
-                          onClick={() => setActiveThreadId(t.id)}
-                          className="text-left min-w-0 flex-1 cursor-pointer"
-                        >
-                          <p className="text-xs font-medium truncate">{t.title}</p>
-                          <p className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5 tabular-nums">
-                            {t.messageCount} mesej · {t.reasoningMode}
-                          </p>
-                        </button>
-                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                          <button
-                            onClick={() => {
-                              setRenamingId(t.id);
-                              setRenameText(t.title);
-                            }}
-                            className="p-1 hover:text-[var(--text-primary)] text-[var(--text-secondary)] cursor-pointer"
-                            aria-label="Namakan semula"
-                          >
-                            <Edit3 className="w-3 h-3" />
-                          </button>
-                          <button
-                            onClick={() => deleteThread(t.id)}
-                            className="p-1 hover:text-rose-400 text-[var(--text-secondary)] cursor-pointer"
-                            aria-label="Padam chat"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
+          {renderHistoryContent()}
         </aside>
+      )}
+
+      {/* Mobile Chat History Drawer */}
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div className="fixed inset-0 bg-black/60" onClick={() => setMobileSidebarOpen(false)} />
+          <aside className="relative z-10 w-72 max-w-[85vw] h-full surface-panel p-3 flex flex-col gap-3 shadow-2xl">
+            {renderHistoryContent()}
+          </aside>
+        </div>
       )}
 
       {/* Main Chat Panel */}
@@ -522,6 +616,13 @@ export const ChatView: React.FC = () => {
         {/* Chat Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border-subtle)]">
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setMobileSidebarOpen(true)}
+              className="md:hidden p-2 rounded-lg surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              aria-label="Buka sejarah chat"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
             <button
               onClick={() => setSidebarOpen((o) => !o)}
               className="hidden md:flex p-2 rounded-lg surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
@@ -608,16 +709,30 @@ export const ChatView: React.FC = () => {
           {currentMessages.map((msg, idx) => {
             const isUser = msg.role === 'user';
             const parsed = isUser ? null : parseMessageContent(msg.content);
+            const retryPrompt = errorRetries[msg.id];
+            const showMenu = longPressMsgId === msg.id;
 
             return (
               <div key={msg.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[88%] sm:max-w-[78%] space-y-1.5 ${isUser ? 'items-end' : 'items-start'} flex flex-col`}>
                   <div
-                    className={`rounded-2xl px-4 py-3 text-sm ${
+                    onPointerDown={() => {
+                      if (editingMsgId !== msg.id) startLongPress(msg.id);
+                    }}
+                    onPointerUp={cancelLongPress}
+                    onPointerLeave={cancelLongPress}
+                    onPointerCancel={cancelLongPress}
+                    onContextMenu={(e) => {
+                      if (longPressMsgId === msg.id) e.preventDefault();
+                    }}
+                    title="Tekan lama 2 saat untuk menu tindakan mesej"
+                    className={`rounded-2xl px-4 py-3 text-sm relative ${
+                      editingMsgId === msg.id ? '' : 'no-callout'
+                    } ${
                       isUser
                         ? 'accent-gradient text-white'
                         : 'surface-elevated text-[var(--text-primary)] w-full'
-                    }`}
+                    } ${showMenu ? 'ring-2 ring-violet-400' : ''}`}
                   >
                     {msg.attachmentPreview && (
                       <img
@@ -691,6 +806,100 @@ export const ChatView: React.FC = () => {
                       </div>
                     )}
                   </div>
+
+                  {/* 2-second Long-Press Action Menu */}
+                  {showMenu && (
+                    <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-2 rounded-xl surface-panel border border-violet-500/40 shadow-lg text-xs">
+                      <button
+                        onClick={() => {
+                          handleCopy(msg.id, msg.content);
+                          setLongPressMsgId(null);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg surface-elevated cursor-pointer"
+                      >
+                        <Copy className="w-3 h-3" /> Salin
+                      </button>
+                      <button
+                        onClick={() => {
+                          handleShare(msg.content);
+                          setLongPressMsgId(null);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg surface-elevated cursor-pointer"
+                      >
+                        <Share2 className="w-3 h-3" /> Kongsi
+                      </button>
+                      {isUser ? (
+                        <>
+                          <button
+                            onClick={() => {
+                              setEditingMsgId(msg.id);
+                              setEditingText(msg.content);
+                              setLongPressMsgId(null);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg accent-gradient text-white cursor-pointer"
+                          >
+                            <Edit3 className="w-3 h-3" /> Edit
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (activeThreadId) deleteMessage(activeThreadId, msg.id);
+                              setLongPressMsgId(null);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" /> Padam
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => {
+                              handleSpeak(msg.content);
+                              setLongPressMsgId(null);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg surface-elevated cursor-pointer"
+                          >
+                            <Volume2 className="w-3 h-3" /> Baca
+                          </button>
+                          <button
+                            onClick={() => {
+                              handleRegenerate(idx);
+                              setLongPressMsgId(null);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg surface-elevated cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" /> Jana Semula
+                          </button>
+                        </>
+                      )}
+                      <button
+                        onClick={() => setLongPressMsgId(null)}
+                        className="p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                        aria-label="Tutup menu"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Retry button when API request failed */}
+                  {!isUser && retryPrompt && (
+                    <button
+                      onClick={() => {
+                        setErrorRetries((prev) => {
+                          const next = { ...prev };
+                          delete next[msg.id];
+                          return next;
+                        });
+                        if (activeThreadId) deleteMessage(activeThreadId, msg.id);
+                        sendMessage(retryPrompt, activeThreadId || undefined);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-medium hover:bg-rose-500/25 cursor-pointer"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Cuba Semula
+                    </button>
+                  )}
 
                   {/* Message Action Controls */}
                   <div className="flex items-center gap-1 px-1 text-[var(--text-secondary)]">
@@ -773,7 +982,11 @@ export const ChatView: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-blue-400 animate-bounce [animation-delay:120ms]" />
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce [animation-delay:240ms]" />
               </div>
-              <span>IMRAN TASK AI sedang berfikir ({settings.reasoningMode})...</span>
+              <span>
+                {useSearch
+                  ? `Mencari maklumat masa nyata di web (${settings.reasoningMode})...`
+                  : `IMRAN TASK AI sedang berfikir (${settings.reasoningMode})...`}
+              </span>
             </div>
           )}
 

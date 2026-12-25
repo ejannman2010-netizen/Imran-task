@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Mic, MicOff, Send, X, ExternalLink, Loader2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { apiUrl } from '../lib/api';
 import { BRAND_ASSETS } from '../lib/defaults';
 
 interface FloatingResponse {
@@ -76,7 +77,7 @@ export const FloatingAssistant: React.FC = () => {
     setBusy(true);
     setResult(null);
     try {
-      const resp = await fetch('/api/ai/intent', {
+      const resp = await fetch(apiUrl('/api/ai/intent'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ utterance: clean, language: settings.language }),
