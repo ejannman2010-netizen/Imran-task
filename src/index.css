@@ -1,0 +1,248 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #06060b;
+  --bg-surface: #0d0e18;
+  --bg-elevated: #141625;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --accent-primary: #8b5cf6;
+  --accent-secondary: #3b82f6;
+  --accent-soft: rgba(139, 92, 246, 0.14);
+  --accent-glow: rgba(139, 92, 246, 0.35);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+:root[data-theme='black-blue'] {
+  --bg-canvas: #05080f;
+  --bg-surface: #0b1120;
+  --bg-elevated: #111a2e;
+  --accent-primary: #3b82f6;
+  --accent-secondary: #06b6d4;
+  --accent-soft: rgba(59, 130, 246, 0.15);
+  --accent-glow: rgba(59, 130, 246, 0.38);
+}
+
+:root[data-theme='white-blue'],
+:root:not(.dark) {
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --accent-primary: #2563eb;
+  --accent-secondary: #6366f1;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-glow: rgba(37, 99, 235, 0.25);
+}
+
+:root.dark[data-theme='black-purple'] {
+  --bg-canvas: #06060b;
+  --bg-surface: #0d0e18;
+  --bg-elevated: #141625;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --accent-primary: #8b5cf6;
+  --accent-secondary: #3b82f6;
+  --accent-soft: rgba(139, 92, 246, 0.14);
+  --accent-glow: rgba(139, 92, 246, 0.35);
+}
+
+:root.dark[data-theme='white-blue'] {
+  --bg-canvas: #070b14;
+  --bg-surface: #0f172a;
+  --bg-elevated: #1e293b;
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --accent-primary: #3b82f6;
+  --accent-secondary: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-glow: rgba(59, 130, 246, 0.32);
+}
+
+:root.dark[data-theme='custom'] {
+  --bg-canvas: #06060b;
+  --bg-surface: #0d0e18;
+  --bg-elevated: #141625;
+  --border-subtle: rgba(148, 163, 184, 0.15);
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  margin: 0;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+.font-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.surface-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.accent-gradient {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+}
+
+.accent-text {
+  color: var(--accent-primary);
+}
+
+.accent-soft-bg {
+  background-color: var(--accent-soft);
+}
+
+/* Edge lighting overlay when Floating Assistant is summoned */
+@keyframes edgePulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+.edge-glow-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  animation: edgePulse 2.4s ease-in-out infinite;
+}
+
+.edge-glow-purple {
+  box-shadow: inset 0 0 0 3px rgba(168, 85, 247, 0.8), inset 0 0 56px rgba(139, 92, 246, 0.45);
+}
+
+.edge-glow-blue {
+  box-shadow: inset 0 0 0 3px rgba(59, 130, 246, 0.85), inset 0 0 56px rgba(37, 99, 235, 0.45);
+}
+
+.edge-glow-cyan {
+  box-shadow: inset 0 0 0 3px rgba(6, 182, 212, 0.85), inset 0 0 56px rgba(34, 211, 238, 0.42);
+}
+
+.edge-glow-pink {
+  box-shadow: inset 0 0 0 3px rgba(236, 72, 153, 0.85), inset 0 0 56px rgba(244, 114, 182, 0.4);
+}
+
+.edge-glow-rainbow {
+  border: 3px solid transparent;
+  background:
+    linear-gradient(transparent, transparent) padding-box,
+    linear-gradient(125deg, #8b5cf6, #3b82f6, #06b6d4, #ec4899, #8b5cf6) border-box;
+  box-shadow: inset 0 0 60px rgba(139, 92, 246, 0.3), inset 0 0 36px rgba(6, 182, 212, 0.28);
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge-glow-overlay {
+    animation: none;
+  }
+}
+
+/* Safe-area spacing for mobile bottom nav */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Markdown prose inside chat */
+.imran-markdown h1,
+.imran-markdown h2,
+.imran-markdown h3 {
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  font-weight: 600;
+  margin-top: 0.9rem;
+  margin-bottom: 0.4rem;
+}
+.imran-markdown h1 { font-size: 1.25rem; }
+.imran-markdown h2 { font-size: 1.1rem; }
+.imran-markdown h3 { font-size: 1rem; }
+.imran-markdown p { margin: 0.45rem 0; line-height: 1.65; }
+.imran-markdown ul,
+.imran-markdown ol {
+  margin: 0.45rem 0;
+  padding-left: 1.35rem;
+}
+.imran-markdown ul { list-style: disc; }
+.imran-markdown ol { list-style: decimal; }
+.imran-markdown li { margin: 0.2rem 0; }
+.imran-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.875rem;
+}
+.imran-markdown th,
+.imran-markdown td {
+  border: 1px solid var(--border-subtle);
+  padding: 0.5rem 0.7rem;
+  text-align: left;
+}
+.imran-markdown th {
+  background-color: var(--bg-elevated);
+  font-weight: 600;
+}
+.imran-markdown blockquote {
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  border-radius: 0.65rem;
+  padding: 0.6rem 0.9rem;
+  margin: 0.6rem 0;
+}
+.imran-markdown code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84em;
+}
+.imran-markdown pre {
+  background-color: #0b0d14;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 0.75rem;
+  padding: 0.9rem;
+  overflow-x: auto;
+  margin: 0.7rem 0;
+}
+.imran-markdown a {
+  color: var(--accent-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences, theme, AI personality, voice and assistant configuration stored per authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "language": { "type": "string", "enum": ["ms", "en", "ar", "ja", "zh"] },
+        "themePreset": { "type": "string", "enum": ["black-purple", "black-blue", "white-blue", "custom"] },
+        "colorMode": { "type": "string", "enum": ["dark", "light", "system"] },
+        "customAccent": { "type": "string", "maxLength": 32 },
+        "personality": { "type": "string", "enum": ["mesra", "bijak", "serius", "teruja", "tegas", "adaptif"] },
+        "reasoningMode": { "type": "string", "enum": ["pantas", "biasa", "mendalam"] },
+        "voiceGender": { "type": "string", "enum": ["lelaki", "perempuan"] },
+        "voiceName": { "type": "string", "maxLength": 40 },
+        "voiceRate": { "type": "number" },
+        "voicePitch": { "type": "number" },
+        "autoMemory": { "type": "boolean" },
+        "floatingEnabled": { "type": "boolean" },
+        "floatingEdgeEffect": { "type": "string", "enum": ["purple", "blue", "cyan", "pink", "rainbow"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "offlineCache": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "language", "themePreset", "colorMode", "personality", "reasoningMode", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Conversation thread metadata owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "reasoningMode": { "type": "string", "enum": ["pantas", "biasa", "mendalam"] },
+        "preview": { "type": "string", "maxLength": 240 },
+        "messageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "reasoningMode", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual message inside a user's chat thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 24000 },
+        "reasoningMode": { "type": "string", "enum": ["pantas", "biasa", "mendalam"] },
+        "sourcesJson": { "type": "string", "maxLength": 4000 },
+        "attachmentName": { "type": "string", "maxLength": 160 },
+        "feedback": { "type": "string", "enum": ["up", "down", "none"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "role", "content", "createdAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Structured long-term memory entry controlled by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["personal", "task", "event", "idea", "location", "conversation", "project", "preference"] },
+        "factType": { "type": "string", "enum": ["fakta", "andaian", "belum_diketahui"] },
+        "title": { "type": "string", "maxLength": 140 },
+        "content": { "type": "string", "maxLength": 2000 },
+        "source": { "type": "string", "maxLength": 160 },
+        "keywords": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "factType", "title", "content", "source", "createdAt", "updatedAt"]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "Smart task and reminder item owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 180 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "dueTime": { "type": "string", "maxLength": 16 },
+        "priority": { "type": "string", "enum": ["rendah", "sederhana", "tinggi", "kritikal"] },
+        "category": { "type": "string", "maxLength": 60 },
+        "recurrence": { "type": "string", "enum": ["sekali", "harian", "mingguan", "bulanan"] },
+        "followUp": { "type": "boolean" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "priority", "category", "recurrence", "followUp", "completed", "createdAt", "updatedAt"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Calendar schedule entry owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "date": { "type": "string", "maxLength": 16 },
+        "startTime": { "type": "string", "maxLength": 16 },
+        "endTime": { "type": "string", "maxLength": 16 },
+        "location": { "type": "string", "maxLength": 160 },
+        "reminderMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "date", "startTime", "endTime", "createdAt", "updatedAt"]
+    },
+    "GeneratedFile": {
+      "title": "GeneratedFile",
+      "description": "Library file created by the AI File Creator.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "extension": { "type": "string", "maxLength": 16 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "content": { "type": "string", "maxLength": 60000 },
+        "sizeBytes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "extension", "mimeType", "content", "sizeBytes", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Audit and history log for chat, voice, tools, connectors, coding, images, files and web searches.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["chat", "voice", "image", "file", "coding", "task", "connector", "search", "camera", "memory", "system"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "detail": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["berjaya", "menunggu", "dibatalkan", "ralat"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "kind", "title", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User settings and preferences document."
+    },
+    "/users/{userId}/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "User chat conversation threads."
+    },
+    "/users/{userId}/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a user chat thread."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "User long-term memory entries."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "User tasks and recurring reminders."
+    },
+    "/users/{userId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/CalendarEvent" },
+      "description": "User calendar events."
+    },
+    "/users/{userId}/files/{fileId}": {
+      "schema": { "$ref": "#/entities/GeneratedFile" },
+      "description": "Files generated and saved to library."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Categorized activity and action audit log."
+    }
+  }
+}

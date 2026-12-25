@@ -1,0 +1,6 @@
+{
+  "name": "IMRAN TASK AI",
+  "description": "Ekosistem pembantu AI digital pintar dengan chat interaktif, memori jangka panjang, pengurusan tugasan, kalendar, suara langsung, kamera AI, alatan produktiviti, enjin kod dan pencipta fail.",
+  "requestFramePermissions": ["microphone", "camera", "display-capture"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
